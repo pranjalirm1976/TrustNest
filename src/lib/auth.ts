@@ -1,9 +1,9 @@
 import { NextAuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import GoogleProvider from 'next-auth/providers/google'
-import bcrypt from 'bcryptjs'
 import { prisma } from './prisma'
 import { Role } from './types'
+import { verifyPassword } from './password'
 import { DEMO_ACCOUNTS, isDemoAccountKey } from './demo-accounts'
 
 // Extend NextAuth types
@@ -99,14 +99,15 @@ export const authOptions: NextAuthOptions = {
           }
 
           const rawEmail = credentials.email.toLowerCase().trim()
-          const rawPassword = (credentials.password || '').trim()
 
           const user = await prisma.user.findUnique({
             where: { email: rawEmail }
           })
 
-          // Unknown emails are rejected, never turned into new accounts
-          if (!user) return null
+          // Unknown emails are rejected, never turned into new accounts.
+          // Both cases return the same result so the form can't reveal which.
+          const passwordOk = await verifyPassword(credentials.password, user?.passwordHash)
+          if (!user || !passwordOk) return null
 
           return {
             id: user.id,
