@@ -161,16 +161,27 @@ TrustNest/
 
 ---
 
-## 🔑 Demo Accounts
+## 🔑 Demo Login
 
-The database comes pre-seeded with sample accounts for all user roles (Password for all accounts: `password123`):
+Two demo accounts can be opened with the one-click buttons on the login pages. No password is needed:
 
-| Role | Email | Password | Access Portal |
-| :--- | :--- | :--- | :--- |
-| **Property Owner** | `rajesh@emeraldelite.com` | `password123` | `/admin/dashboard` or `/admin/login` |
-| **Inspector / Auditor** | `admin@trustnest.com` | `password123` | `/admin/dashboard` |
-| **Resident (Priya Sharma)** | `priya.sharma@gmail.com` | `password123` | `/tenant/dashboard` or `/tenant/login` |
-| **Resident (Rohan Deshmukh)** | `rohan.deshmukh@gmail.com` | `password123` | `/tenant/dashboard` |
+| Role | Account | Where |
+| :--- | :--- | :--- |
+| **Resident** | `priya.sharma@gmail.com` | `/tenant/login` |
+| **Property Owner** | `rajesh@emeraldelite.com` | `/admin/login` |
+
+There is no demo login for Super Admin or Inspector. Passwords that were ever published in this repository are refused at login. To set a new one for an existing account, check which database `DATABASE_URL` points to, then run:
+
+```bash
+npx tsx scripts/reset-password.ts list
+npx tsx scripts/reset-password.ts reset someone@example.com
+```
+
+Login security tests (these never connect to a database):
+
+```bash
+npx tsx tests/login-security.test.ts
+```
 
 ---
 
