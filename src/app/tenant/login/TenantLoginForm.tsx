@@ -729,18 +729,15 @@ export default function TenantLoginForm() {
           type="button"
           disabled={isLoading || isGoogleLoading}
           onClick={async () => {
-            setPasswordEmail('priya.sharma@gmail.com')
-            setPassword('password123')
+            setErrorMsg('')
             setIsLoading(true)
             try {
-              const res = await signIn('credentials', {
-                email: 'priya.sharma@gmail.com',
-                password: 'password123',
-                redirect: false,
-              })
-              if (res?.ok) {
+              const res = await signIn('demo', { account: 'resident', redirect: false })
+              if (res?.ok && !res.error) {
                 router.push(callbackUrl)
                 router.refresh()
+              } else {
+                setErrorMsg('Demo login is not available right now.')
               }
             } finally {
               setIsLoading(false)
@@ -749,7 +746,7 @@ export default function TenantLoginForm() {
           className="w-full py-2 px-3 bg-indigo-50/70 hover:bg-indigo-100/70 text-brand-primary border border-indigo-100 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer"
         >
           <span>👤 Quick Fast Demo Sign In (Priya Sharma)</span>
-          <span className="text-[10px] text-indigo-400">Auto-fill &rarr;</span>
+          <span className="text-[10px] text-indigo-400">1-click &rarr;</span>
         </button>
       </div>
 

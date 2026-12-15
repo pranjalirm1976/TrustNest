@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { signIn, getSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Eye, EyeOff, Loader2, AlertTriangle, Mail, Lock, ShieldAlert, Sparkles, Building2, User } from 'lucide-react'
+import { Eye, EyeOff, Loader2, AlertTriangle, Mail, Lock, Sparkles, Building2, User } from 'lucide-react'
 
 interface LoginFormData {
   email: string
@@ -113,9 +113,22 @@ export function LoginForm() {
     await performLogin(formData.email, formData.password)
   }
 
-  const handleQuickLogin = async (quickEmail: string, quickPass: string) => {
-    setFormData({ email: quickEmail, password: quickPass })
-    await performLogin(quickEmail, quickPass)
+  const handleDemoOwnerLogin = async () => {
+    setIsLoading(true)
+    setErrors({})
+    try {
+      const result = await signIn('demo', { account: 'owner', redirect: false })
+      if (result?.ok && !result.error) {
+        window.location.href = '/admin/dashboard'
+      } else {
+        setErrors({ general: 'Demo login is not available right now.' })
+      }
+    } catch (error) {
+      console.error('Demo login error:', error)
+      setErrors({ general: 'Something went wrong. Please try again.' })
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -254,30 +267,14 @@ export function LoginForm() {
       <div className="pt-4 border-t border-gray-700/60">
         <div className="flex items-center gap-1.5 mb-3 text-xs font-semibold text-emerald-400 uppercase tracking-wider">
           <Sparkles className="w-3.5 h-3.5" />
-          <span>1-Click Instant Login (One Click Access)</span>
+          <span>1-Click Demo Login</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {/* Super Admin Quick Login */}
-          <button
-            type="button"
-            onClick={() => handleQuickLogin('admin@trustnest.in', 'superadminpranjali')}
-            disabled={isLoading}
-            className="flex items-center gap-2.5 p-3 rounded-xl bg-purple-950/40 border border-purple-500/30 hover:border-purple-400/60 hover:bg-purple-900/40 text-left transition-all group cursor-pointer"
-          >
-            <div className="w-8 h-8 rounded-lg bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-300 shrink-0 group-hover:scale-105 transition-transform">
-              <ShieldAlert className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-bold text-purple-200 truncate">Super Admin (Pranjali)</div>
-              <div className="text-[10px] text-purple-400/80 truncate">admin@trustnest.in</div>
-            </div>
-          </button>
-
+        <div className="grid grid-cols-1 gap-2.5">
           {/* PG Owner Quick Login */}
           <button
             type="button"
-            onClick={() => handleQuickLogin('rajesh@emeraldelite.com', 'superadminpranjali')}
+            onClick={handleDemoOwnerLogin}
             disabled={isLoading}
             className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 hover:border-emerald-400/60 hover:bg-emerald-900/40 text-left transition-all group cursor-pointer"
           >
@@ -285,7 +282,7 @@ export function LoginForm() {
               <Building2 className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-bold text-emerald-200 truncate">PG Owner / Admin</div>
+              <div className="text-xs font-bold text-emerald-200 truncate">Demo PG Owner</div>
               <div className="text-[10px] text-emerald-400/80 truncate">rajesh@emeraldelite.com</div>
             </div>
           </button>

@@ -4,6 +4,7 @@ import GoogleProvider from 'next-auth/providers/google'
 import bcrypt from 'bcryptjs'
 import { prisma } from './prisma'
 import { Role } from './types'
+import { DEMO_ACCOUNTS, isDemoAccountKey } from './demo-accounts'
 
 // Extend NextAuth types
 declare module 'next-auth' {
@@ -163,6 +164,27 @@ export const authOptions: NextAuthOptions = {
           console.error('Auth error:', error)
           throw error
         }
+      }
+    }),
+    // One-click demo login. The browser only sends "resident" or "owner".
+    CredentialsProvider({
+      id: 'demo',
+      name: 'demo',
+      credentials: {
+        account: { label: 'Demo account', type: 'text' }
+      },
+      async authorize(credentials) {
+        const key = credentials?.account
+        if (!isDemoAccountKey(key)) return null
+
+        const demo = DEMO_ACCOUNTS[key]
+        const user = await prisma.user.findUnique({ where: { email: demo.email } })
+
+        // Refuse if the stored role is not the expected one, so demo login
+        // can never open a privileged account.
+        if (!user || user.role !== demo.role) return null
+
+        return { id: user.id, email: user.email, name: user.name, role: demo.role }
       }
     }),
     GoogleProvider({

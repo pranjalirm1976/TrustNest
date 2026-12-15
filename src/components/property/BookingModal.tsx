@@ -189,17 +189,13 @@ export default function BookingModal({
   }
 
   // Handle Quick Login button
-  const handleQuickLogin = async (email: string, pass: string) => {
+  const handleDemoLogin = async () => {
     setIsLoading(true)
     setErrorMsg('')
     try {
-      const res = await signIn('credentials', {
-        email,
-        password: pass,
-        redirect: false
-      })
-      if (!res?.ok) {
-        setErrorMsg('Failed to log in with quick account.')
+      const res = await signIn('demo', { account: 'resident', redirect: false })
+      if (!res?.ok || res.error) {
+        setErrorMsg('Demo login is not available right now.')
       }
     } catch (e: any) {
       setErrorMsg(e.message || 'Login error')
@@ -739,11 +735,11 @@ export default function BookingModal({
                         </div>
                         <button
                           type="button"
-                          onClick={() => handleQuickLogin('priya.sharma@gmail.com', 'password123')}
+                          onClick={handleDemoLogin}
                           disabled={isLoading}
                           className="bg-brand-primary hover:bg-brand-primary-dark text-white text-[11px] font-bold px-3 py-1.5 rounded-lg shadow-sm cursor-pointer"
                         >
-                          Auto-fill &amp; Login
+                          Demo Login
                         </button>
                       </div>
                     )}
