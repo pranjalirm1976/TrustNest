@@ -67,7 +67,7 @@ export function LoginForm() {
         setErrors({ general: errorMessage })
       } else if (result?.ok) {
         const session = await getSession()
-        const isSuperAdmin = session?.user?.role === 'SUPER_ADMIN' || session?.user?.role === 'INSPECTOR' || emailToUse.includes('admin') || emailToUse.includes('pranjali')
+        const isSuperAdmin = session?.user?.role === 'SUPER_ADMIN' || session?.user?.role === 'INSPECTOR'
         const isTenant = session?.user?.role === 'TENANT'
 
         if (isSuperAdmin) {
