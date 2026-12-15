@@ -3,6 +3,7 @@ import CredentialsProvider from 'next-auth/providers/credentials'
 import GoogleProvider from 'next-auth/providers/google'
 import { prisma } from './prisma'
 import { Role } from './types'
+import { OtpService } from '@/services/otp/otp.service'
 import { verifyPassword } from './password'
 import { DEMO_ACCOUNTS, isDemoAccountKey } from './demo-accounts'
 
@@ -84,6 +85,10 @@ export const authOptions: NextAuthOptions = {
 
             if (!otpUser) {
               throw new Error('User account not found for verified OTP.')
+            }
+
+            if (!OtpService.canSignInWithOtp(otpUser.role)) {
+              throw new Error('Demo OTP is only available for resident accounts.')
             }
 
             return {

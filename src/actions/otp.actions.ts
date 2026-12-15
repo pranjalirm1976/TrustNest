@@ -16,12 +16,22 @@ export async function verifyOtpAction(
   otp: string, 
   userName?: string
 ) {
-  return await OtpService.verifyOtp({
+  const result = await OtpService.verifyOtp({
     target,
     type,
     otp,
     userName
   })
+
+  // Don't hand out a login token or account details that demo OTP can't use
+  if (result.success && result.user && !OtpService.canSignInWithOtp(result.user.role)) {
+    return {
+      success: false,
+      message: 'Demo OTP is only available for resident accounts. Please sign in with your password.'
+    }
+  }
+
+  return result
 }
 
 export async function getOtpConfigAction() {

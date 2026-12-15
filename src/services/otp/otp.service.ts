@@ -77,6 +77,13 @@ export class OtpService {
   }
 
   /**
+   * The demo OTP is public, so in demo mode it may only open resident accounts.
+   */
+  public static canSignInWithOtp(role: string): boolean {
+    return !this.isDemoMode() || role === 'TENANT'
+  }
+
+  /**
    * Sends an OTP to the target Email or Mobile number
    */
   public static async sendOtp(params: SendOtpParams): Promise<SendOtpResult> {
