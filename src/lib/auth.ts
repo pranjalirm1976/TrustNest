@@ -101,45 +101,19 @@ export const authOptions: NextAuthOptions = {
           const rawEmail = credentials.email.toLowerCase().trim()
           const rawPassword = (credentials.password || '').trim()
 
-          // 1. Try finding user in database
-          let user = await prisma.user.findUnique({
+          const user = await prisma.user.findUnique({
             where: { email: rawEmail }
-          }).catch(() => null)
+          })
 
-          if (user) {
-            return {
-              id: user.id,
-              email: user.email,
-              name: user.name,
-              role: user.role as Role
-            }
+          // Unknown emails are rejected, never turned into new accounts
+          if (!user) return null
+
+          return {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            role: user.role as Role
           }
-
-          // 2. If user is not yet in the DB, create them
-          try {
-            const hashedPassword = await bcrypt.hash('superadminpranjali', 10)
-            user = await prisma.user.upsert({
-              where: { email: rawEmail },
-              update: {},
-              create: {
-                email: rawEmail,
-                name: rawEmail.split('@')[0],
-                passwordHash: hashedPassword,
-                role: 'TENANT'
-              }
-            })
-          } catch (_) {}
-
-          if (user) {
-            return {
-              id: user.id,
-              email: user.email,
-              name: user.name,
-              role: user.role as Role
-            }
-          }
-
-          throw new Error('Could not initialize user profile in database.')
         } catch (error) {
           console.error('Auth error:', error)
           throw error
