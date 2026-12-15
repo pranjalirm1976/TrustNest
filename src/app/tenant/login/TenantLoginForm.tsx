@@ -272,7 +272,11 @@ export default function TenantLoginForm() {
       })
 
       if (result?.error) {
-        setErrorMsg('Invalid email or password. Please try again.')
+        setErrorMsg(
+          result.error.includes('temporarily unavailable')
+            ? result.error
+            : 'Invalid email or password. Please try again.'
+        )
         setIsLoading(false)
       } else {
         router.push(callbackUrl)

@@ -61,6 +61,8 @@ export function LoginForm() {
         let errorMessage = 'Invalid email or password'
         if (result.error.includes('permissions')) {
           errorMessage = 'Access denied. This portal is for administrators only.'
+        } else if (result.error.includes('temporarily unavailable')) {
+          errorMessage = result.error
         } else if (result.error.includes('Invalid')) {
           errorMessage = 'Invalid email or password. Please check your credentials.'
         }

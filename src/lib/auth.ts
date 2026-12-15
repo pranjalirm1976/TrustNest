@@ -107,6 +107,10 @@ export const authOptions: NextAuthOptions = {
 
           const user = await prisma.user.findUnique({
             where: { email: rawEmail }
+          }).catch((dbError) => {
+            // Keep database details in the server log, not in the browser
+            console.error('Login database error:', dbError)
+            throw new Error('Sign-in is temporarily unavailable. Please try again later.')
           })
 
           // Unknown emails are rejected, never turned into new accounts.
