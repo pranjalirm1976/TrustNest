@@ -5,34 +5,6 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 
-export type NotificationType = 'PAYMENT' | 'COMPLAINT' | 'FOOD' | 'SYSTEM' | 'GENERAL'
-
-/**
- * Creates a new notification for a specific user.
- */
-export async function createNotification(
-  userId: string,
-  title: string,
-  message: string,
-  type: NotificationType = 'GENERAL'
-) {
-  try {
-    const notification = await prisma.notification.create({
-      data: {
-        userId,
-        title,
-        message,
-        type,
-        isRead: false,
-      },
-    })
-    return { success: true, notification }
-  } catch (error: any) {
-    console.error('createNotification error:', error)
-    return { success: false, error: error.message || 'Failed to create notification' }
-  }
-}
-
 /**
  * Retrieves unread notifications for the currently logged-in user.
  */

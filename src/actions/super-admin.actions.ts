@@ -1,8 +1,7 @@
 'use server'
 
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { getCurrentUser, isStaff } from '@/lib/permissions'
 import { userContactSelect } from '@/lib/user-select'
 import { revalidatePath } from 'next/cache'
 import { getEmailService } from '@/services/email'
@@ -11,17 +10,11 @@ import { getEmailService } from '@/services/email'
  * Ensures caller is a SUPER_ADMIN / INSPECTOR
  */
 async function requireSuperAdmin() {
-  let session: any = null
-  try {
-    session = await getServerSession(authOptions)
-  } catch (_) {
-    // Standalone node script execution or test harness
-  }
-
-  if (session && session.user?.role && session.user.role !== 'SUPER_ADMIN' && session.user.role !== 'INSPECTOR') {
+  const user = await getCurrentUser()
+  if (!isStaff(user)) {
     throw new Error('Unauthorized. Super Admin authorization required.')
   }
-  return session
+  return user
 }
 
 const DEFAULT_PLATFORM_STATS = {
