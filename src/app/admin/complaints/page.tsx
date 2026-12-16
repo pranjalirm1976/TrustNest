@@ -1,6 +1,7 @@
 import { Metadata } from 'next'
 import ComplaintsClient from '@/components/admin/ComplaintsClient'
 import { prisma } from '@/lib/prisma'
+import { userAuthorSelect, userNameSelect } from '@/lib/user-select'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 
@@ -27,10 +28,10 @@ export default async function ComplaintsPage() {
     complaints = await prisma.complaint.findMany({
       where: { propertyId: { in: propertyIds } },
       include: {
-        tenant: true,
+        tenant: { select: userNameSelect },
         comments: {
           orderBy: { createdAt: 'asc' },
-          include: { author: true }
+          include: { author: { select: userAuthorSelect } }
         }
       },
       orderBy: { createdAt: 'desc' }

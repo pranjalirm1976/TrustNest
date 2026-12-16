@@ -4,6 +4,7 @@ import ReviewsClient from '@/components/admin/ReviewsClient'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { userNameSelect } from '@/lib/user-select'
 
 export const metadata: Metadata = {
   title: 'Reviews & Performance | TrustNest',
@@ -24,7 +25,7 @@ export default async function ReviewsPage() {
 
     initialReviews = await prisma.propertyReview.findMany({
       where: { propertyId: { in: propertyIds } },
-      include: { tenant: true },
+      include: { tenant: { select: userNameSelect } },
       orderBy: { createdAt: 'desc' }
     })
   }

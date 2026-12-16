@@ -3,6 +3,7 @@ import SettingsClient from '@/components/admin/SettingsClient'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { userContactSelect } from '@/lib/user-select'
 import { calculateTrustScore } from '@/lib/trust-score'
 import { redirect } from 'next/navigation'
 
@@ -20,7 +21,8 @@ export default async function OwnerSettingsPage() {
   const isInspector = session.user.role === 'INSPECTOR'
 
   const user = await prisma.user.findUnique({
-    where: { id: session.user.id }
+    where: { id: session.user.id },
+    select: userContactSelect
   })
 
   const property = await prisma.property.findFirst({

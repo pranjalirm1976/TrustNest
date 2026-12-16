@@ -3,6 +3,7 @@ import PaymentsClient, { FloorData, Transaction, OccupiedBedOption } from '@/com
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { userNameSelect } from '@/lib/user-select'
 import { redirect } from 'next/navigation'
 
 export const metadata: Metadata = {
@@ -31,7 +32,7 @@ export default async function PaymentsPage() {
                   stays: {
                     where: { status: 'ACTIVE' },
                     include: {
-                      tenant: true,
+                      tenant: { select: userNameSelect },
                       payments: {
                         orderBy: { createdAt: 'desc' },
                       }
@@ -59,7 +60,7 @@ export default async function PaymentsPage() {
     include: {
       booking: {
         include: {
-          user: true,
+          user: { select: userNameSelect },
           property: true
         }
       }
@@ -85,7 +86,7 @@ export default async function PaymentsPage() {
     include: {
       stay: {
         include: {
-          tenant: true,
+          tenant: { select: userNameSelect },
           bed: {
             include: {
               room: true

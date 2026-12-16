@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { userNameSelect } from '@/lib/user-select'
 import { notFound } from 'next/navigation'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -33,15 +34,26 @@ export default async function PropertyDetailPage({ params }: PageProps) {
   const property = await prisma.property.findUnique({
     where: { id },
     include: {
-      owner: true,
+      owner: { select: userNameSelect },
       images: true,
       amenities: true,
       services: true,
-      complaints: true,
+      // Public page: only what the SLA statistics need, never the complaint text
+      complaints: {
+        select: {
+          id: true,
+          status: true,
+          severity: true,
+          createdAt: true,
+          slaDeadline: true,
+          resolvedAt: true,
+          isEscalated: true,
+        },
+      },
       flags: true,
       reviews: {
         include: {
-          tenant: true,
+          tenant: { select: userNameSelect },
         },
         orderBy: {
           createdAt: 'desc',
@@ -67,7 +79,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
           images: true,
           ratings: {
             include: {
-              tenant: true,
+              tenant: { select: userNameSelect },
             },
           },
           items: true,

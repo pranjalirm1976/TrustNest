@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { userNameSelect } from '@/lib/user-select'
 import Navbar from '@/components/public/Navbar'
 import Footer from '@/components/public/Footer'
 import GlobalFoodFeed from '@/components/food/GlobalFoodFeed'
@@ -22,7 +23,7 @@ export default async function FoodPage({ searchParams }: FoodPageProps) {
       images: true,
       ratings: {
         include: {
-          tenant: true,
+          tenant: { select: userNameSelect },
         },
       },
       items: true,

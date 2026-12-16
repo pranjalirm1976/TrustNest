@@ -2,6 +2,7 @@ import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { userAuthorSelect } from '@/lib/user-select'
 import ComplaintsClient from '@/components/complaints/ComplaintsClient'
 import { ShieldAlert, Building2 } from 'lucide-react'
 
@@ -62,7 +63,7 @@ export default async function TenantComplaintsPage() {
     include: {
       comments: {
         include: {
-          author: true,
+          author: { select: userAuthorSelect },
         },
         orderBy: {
           createdAt: 'asc', // ascending order to show discussion timeline correctly
