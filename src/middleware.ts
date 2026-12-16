@@ -1,5 +1,6 @@
 import { withAuth } from 'next-auth/middleware'
 import { NextResponse } from 'next/server'
+import { getAuthSecret } from '@/lib/env'
 
 export default withAuth(
   function middleware(req) {
@@ -54,7 +55,7 @@ export default withAuth(
     return NextResponse.next()
   },
   {
-    secret: process.env.NEXTAUTH_SECRET || 'trustnest-super-secure-jwt-production-secret-key-32-chars',
+    secret: getAuthSecret(),
     callbacks: {
       authorized: () => true,
     },

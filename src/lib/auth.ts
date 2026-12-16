@@ -2,6 +2,7 @@ import { NextAuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import GoogleProvider from 'next-auth/providers/google'
 import { prisma } from './prisma'
+import { getAuthSecret } from './env'
 import { Role } from './types'
 import { OtpService } from '@/services/otp/otp.service'
 import { verifyPassword } from './password'
@@ -251,7 +252,7 @@ export const authOptions: NextAuthOptions = {
     signIn: '/tenant/login',
     error: '/tenant/login'
   },
-  secret: (process.env.NEXTAUTH_SECRET || 'trustnest-super-secure-jwt-production-secret-key-32-chars').trim(),
+  secret: getAuthSecret(),
   logger: {
     error(code, metadata) {
       console.error('[NextAuth Error]', code, metadata)
