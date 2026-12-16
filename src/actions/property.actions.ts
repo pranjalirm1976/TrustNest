@@ -496,8 +496,7 @@ export async function verifyProperty(
   try {
     const property = await prisma.property.update({
       where: { id: propertyId },
-      data: { status },
-      include: { owner: true }
+      data: { status }
     })
 
     revalidatePath('/')

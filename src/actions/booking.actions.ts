@@ -3,6 +3,7 @@
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { userContactSelect } from '@/lib/user-select'
 import { revalidatePath } from 'next/cache'
 import bcrypt from 'bcryptjs'
 import { getEmailService } from '@/services/email'
@@ -181,7 +182,7 @@ export async function bookBed(input: BookBedInput) {
                 include: {
                   property: {
                     include: {
-                      owner: true
+                      owner: { select: userContactSelect }
                     }
                   }
                 }
@@ -500,10 +501,19 @@ export async function bookBed(input: BookBedInput) {
       revalidatePath('/super-admin')
     } catch (_) {}
 
+    // Email addresses and phone numbers in `result` are for the emails above only
+    const {
+      ownerEmail: _ownerEmail,
+      residentEmail: _residentEmail,
+      residentPhone: _residentPhone,
+      superAdminEmails: _superAdminEmails,
+      ...confirmation
+    } = result
+
     return {
       success: true,
       message: `DEMO PAYMENT SUCCESSFUL — Successfully booked Bed ${result.bedIdentifier} in Room ${result.roomNumber} at ${result.propertyName}!`,
-      data: result,
+      data: confirmation,
       isDemo: true
     }
   } catch (error: any) {
@@ -537,9 +547,9 @@ export async function cancelBooking(bookingId: string, reason?: string) {
       where: { id: bookingId },
       include: {
         property: {
-          include: { owner: true }
+          include: { owner: { select: userContactSelect } }
         },
-        user: true,
+        user: { select: userContactSelect },
         payments: true
       }
     })

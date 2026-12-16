@@ -3,6 +3,7 @@
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { userAuthorSelect, userContactSelect } from '@/lib/user-select'
 import { revalidatePath } from 'next/cache'
 import { evaluatePropertyFlags } from './trust.actions'
 import { getEmailService } from '@/services/email'
@@ -55,7 +56,7 @@ export async function createComplaint(data: CreateComplaintInput) {
     },
     include: {
       property: {
-        include: { owner: true }
+        include: { owner: { select: userContactSelect } }
       }
     }
   })
@@ -91,7 +92,7 @@ export async function createComplaint(data: CreateComplaintInput) {
   revalidatePath('/tenant/dashboard')
   revalidatePath('/admin/complaints')
   revalidatePath('/super-admin')
-  return complaint
+  return { id: complaint.id }
 }
 
 export async function addComplaintComment(complaintId: string, text: string) {
@@ -103,7 +104,7 @@ export async function addComplaintComment(complaintId: string, text: string) {
       authorId: session.user.id,
       comment: text,
     },
-    include: { author: true },
+    include: { author: { select: userAuthorSelect } },
   })
   revalidatePath('/tenant/complaints')
   revalidatePath('/admin/complaints')

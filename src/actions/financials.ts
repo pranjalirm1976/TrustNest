@@ -60,7 +60,6 @@ export async function updatePaymentStatus(paymentId: string, status: string, met
         include: {
           stay: {
             include: {
-              tenant: true,
               bed: {
                 include: {
                   room: {

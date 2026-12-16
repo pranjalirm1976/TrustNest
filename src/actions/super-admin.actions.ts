@@ -3,6 +3,7 @@
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { userContactSelect } from '@/lib/user-select'
 import { revalidatePath } from 'next/cache'
 import { getEmailService } from '@/services/email'
 
@@ -159,7 +160,7 @@ export async function verifyProperty(
     const property = await prisma.property.update({
       where: { id: propertyId },
       data: { status },
-      include: { owner: true }
+      include: { owner: { select: userContactSelect } }
     })
 
     // Notify the PG Owner
@@ -208,8 +209,7 @@ export async function verifyProperty(
 
     return { 
       success: true, 
-      message: `Property status updated to ${status}.`,
-      property 
+      message: `Property status updated to ${status}.`
     }
   } catch (error: any) {
     console.error('verifyProperty error:', error)

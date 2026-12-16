@@ -203,8 +203,7 @@ export class DemoPaymentService implements PaymentService {
         const booking = await prisma.booking.findUnique({
           where: { id: bookingId },
           include: {
-            property: true,
-            user: true
+            property: true
           }
         })
 

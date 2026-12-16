@@ -87,7 +87,6 @@ export async function recordManualPayment(bedId: string, amount: number, transac
         status: 'ACTIVE'
       },
       include: {
-        tenant: true,
         bed: {
           include: {
             room: {
@@ -186,8 +185,7 @@ export async function processBookingPaymentDemo(input: {
     const booking = await prisma.booking.findUnique({
       where: { id: input.bookingId },
       include: {
-        property: true,
-        user: true
+        property: true
       }
     })
 
