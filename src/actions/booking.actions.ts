@@ -3,6 +3,7 @@
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { verifyPassword } from '@/lib/password'
 import { userContactSelect } from '@/lib/user-select'
 import { revalidatePath } from 'next/cache'
 import bcrypt from 'bcryptjs'
@@ -47,8 +48,18 @@ export async function bookBed(input: BookBedInput) {
         where: { email }
       })
 
-      if (!user) {
-        const passwordHash = await bcrypt.hash(input.guestInfo.password || 'password123', 12)
+      if (user) {
+        // Typing an email is not proof of owning the account. The right password
+        // is, which also lets a new guest retry after a failed payment.
+        const ownsAccount =
+          (user.role === 'TENANT' || user.role === 'USER') &&
+          (await verifyPassword(input.guestInfo.password || '', user.passwordHash))
+        if (!ownsAccount) {
+          return { success: false, error: 'An account with this email already exists. Please sign in to book.' }
+        }
+      } else {
+        // Without a password the account can only be opened by OTP or Google
+        const passwordHash = input.guestInfo.password ? await bcrypt.hash(input.guestInfo.password, 12) : ''
         user = await prisma.user.create({
           data: {
             name: input.guestInfo.name || 'Resident',
