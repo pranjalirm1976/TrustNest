@@ -12,8 +12,7 @@ services:
     environment:
       - NODE_ENV=production
       - NEXTAUTH_URL=http://localhost:3000
-      - NEXTAUTH_SECRET=trustnest-super-secure-jwt-production-secret-key-32-chars
-      - DATABASE_URL=file:/app/prisma/dev.db
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:?Set NEXTAUTH_SECRET in .env}
+      - DATABASE_URL=${DATABASE_URL:?Set DATABASE_URL in .env}
     volumes:
-      - ./prisma/dev.db:/app/prisma/dev.db
       - ./public/uploads:/app/public/uploads
