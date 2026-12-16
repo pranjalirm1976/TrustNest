@@ -3,10 +3,24 @@
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { canAccessComplaint, canManageProperty, getCurrentUser, isOwner, isStaff } from '@/lib/permissions'
 import { userAuthorSelect, userContactSelect } from '@/lib/user-select'
 import { revalidatePath } from 'next/cache'
-import { evaluatePropertyFlags } from './trust.actions'
+import { evaluatePropertyFlags } from '@/lib/property-flags'
 import { getEmailService } from '@/services/email'
+
+/** Residents can only raise complaints for the PG they currently live in */
+async function hasActiveStay(tenantId: string, propertyId: string) {
+  const stay = await prisma.residentStay.findFirst({
+    where: {
+      tenantId,
+      status: 'ACTIVE',
+      bed: { room: { floor: { propertyId } } }
+    },
+    select: { id: true }
+  })
+  return stay !== null
+}
 
 // Existing functions
 interface CreateComplaintInput {
@@ -23,22 +37,7 @@ export async function createComplaint(data: CreateComplaintInput) {
     throw new Error('Unauthorized. Resident authorization required.')
   }
 
-  // Verify resident is currently residing in this PG
-  const activeStay = await prisma.residentStay.findFirst({
-    where: {
-      tenantId: session.user.id,
-      status: 'ACTIVE',
-      bed: {
-        room: {
-          floor: {
-            propertyId: data.propertyId
-          }
-        }
-      }
-    }
-  })
-
-  if (!activeStay) {
+  if (!(await hasActiveStay(session.user.id, data.propertyId))) {
     throw new Error('Unauthorized. You can only raise complaints for the PG you are currently residing in.')
   }
 
@@ -96,12 +95,19 @@ export async function createComplaint(data: CreateComplaintInput) {
 }
 
 export async function addComplaintComment(complaintId: string, text: string) {
-  const session = await getServerSession(authOptions)
-  if (!session) throw new Error('Unauthorized')
+  const user = await getCurrentUser()
+  if (!user) throw new Error('Unauthorized')
+
+  const complaint = await prisma.complaint.findUnique({
+    where: { id: complaintId },
+    select: { tenantId: true, property: { select: { ownerId: true } } }
+  })
+  if (!canAccessComplaint(user, complaint)) throw new Error('Complaint not found.')
+
   const newComment = await prisma.complaintComment.create({
     data: {
       complaintId,
-      authorId: session.user.id,
+      authorId: user.id,
       comment: text,
     },
     include: { author: { select: userAuthorSelect } },
@@ -112,8 +118,8 @@ export async function addComplaintComment(complaintId: string, text: string) {
 }
 
 export async function updateComplaintStatus(complaintId: string, status: string) {
-  const session = await getServerSession(authOptions)
-  if (!session || (session.user.role !== 'OWNER' && session.user.role !== 'PG_OWNER' && session.user.role !== 'SUPER_ADMIN' && session.user.role !== 'INSPECTOR')) {
+  const user = await getCurrentUser()
+  if (!isOwner(user) && !isStaff(user)) {
     throw new Error('Unauthorized. Owner or Super Admin authorization required.')
   }
 
@@ -126,11 +132,8 @@ export async function updateComplaintStatus(complaintId: string, status: string)
     throw new Error('Complaint not found.')
   }
 
-  // If PG_OWNER, verify property ownership
-  if (session.user.role === 'OWNER' || session.user.role === 'PG_OWNER') {
-    if (complaint.property.ownerId !== session.user.id) {
-      throw new Error('Unauthorized. You can only manage complaints for your own PG.')
-    }
+  if (!canManageProperty(user, complaint.property)) {
+    throw new Error('Unauthorized. You can only manage complaints for your own PG.')
   }
 
   const resolvedAt = status === 'RESOLVED' ? new Date() : null
@@ -156,9 +159,12 @@ interface CreateFoodMenuInput {
 }
 
 export async function createFoodMenu(data: CreateFoodMenuInput) {
-  const session = await getServerSession(authOptions)
-  if (!session || (session.user.role !== 'OWNER' && session.user.role !== 'INSPECTOR')) {
-    throw new Error('Unauthorized. Admin authorization required.')
+  const property = await prisma.property.findUnique({
+    where: { id: data.propertyId },
+    select: { ownerId: true }
+  })
+  if (!canManageProperty(await getCurrentUser(), property)) {
+    throw new Error('Unauthorized. You can only publish menus for your own PG.')
   }
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -196,6 +202,10 @@ export async function submitComplaint(data: FormData) {
 
     if (!category || !description || !propertyId) {
       return { success: false, error: 'Missing required fields.' }
+    }
+
+    if (!(await hasActiveStay(session.user.id, propertyId))) {
+      return { success: false, error: 'You can only raise complaints for the PG you currently live in.' }
     }
 
     const now = new Date()
@@ -245,13 +255,8 @@ export async function addComplaintReply(complaintId: string, message: string) {
       include: { property: true }
     })
 
-    if (!complaint) return { success: false, error: 'Complaint not found.' }
-
-    if (session.user.role === 'OWNER' && complaint.property.ownerId !== session.user.id) {
-      return { success: false, error: 'Unauthorized.' }
-    }
-    if (session.user.role === 'TENANT' && complaint.tenantId !== session.user.id) {
-      return { success: false, error: 'Unauthorized.' }
+    if (!complaint || !canAccessComplaint(session.user, complaint)) {
+      return { success: false, error: 'Complaint not found.' }
     }
 
     const newComment = await prisma.complaintComment.create({

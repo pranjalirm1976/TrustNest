@@ -328,31 +328,36 @@ export async function apply3DTemplateToRooms(
       return { success: false, error: 'Unauthorized or source 3D capture not found.' }
     }
 
+    // Only rooms in the same property; anything else in the list is ignored
+    const rooms = await prisma.room.findMany({
+      where: { id: { in: targetRoomIds }, floor: { propertyId: source.propertyId } }
+    })
+    if (rooms.length === 0) {
+      return { success: false, error: 'No matching rooms found in this property.' }
+    }
+
     // Replicate capture record for each identical room
-    for (const targetRoomId of targetRoomIds) {
-      const room = await prisma.room.findUnique({ where: { id: targetRoomId } })
-      if (room) {
-        await prisma.room3DCapture.create({
-          data: {
-            propertyId: source.propertyId,
-            floorId: room.floorId,
-            roomId: room.id,
-            captureMethod: source.captureMethod,
-            status: source.status,
-            originalMediaUrl: source.originalMediaUrl,
-            processedModelUrl: source.processedModelUrl,
-            thumbnailUrl: source.thumbnailUrl,
-            mediaQualityScore: source.mediaQualityScore,
-            mediaCoverageScore: source.mediaCoverageScore,
-            coverageDetails: source.coverageDetails,
-            ownerApproved: source.ownerApproved,
-            ownerApprovedAt: new Date(),
-            adminApproved: source.adminApproved,
-            adminApprovedAt: source.adminApprovedAt,
-            templateName: source.templateName || 'Standard Identical Template'
-          }
-        })
-      }
+    for (const room of rooms) {
+      await prisma.room3DCapture.create({
+        data: {
+          propertyId: source.propertyId,
+          floorId: room.floorId,
+          roomId: room.id,
+          captureMethod: source.captureMethod,
+          status: source.status,
+          originalMediaUrl: source.originalMediaUrl,
+          processedModelUrl: source.processedModelUrl,
+          thumbnailUrl: source.thumbnailUrl,
+          mediaQualityScore: source.mediaQualityScore,
+          mediaCoverageScore: source.mediaCoverageScore,
+          coverageDetails: source.coverageDetails,
+          ownerApproved: source.ownerApproved,
+          ownerApprovedAt: new Date(),
+          adminApproved: source.adminApproved,
+          adminApprovedAt: source.adminApprovedAt,
+          templateName: source.templateName || 'Standard Identical Template'
+        }
+      })
     }
 
     revalidatePath('/admin/rooms')
@@ -360,7 +365,7 @@ export async function apply3DTemplateToRooms(
 
     return { 
       success: true, 
-      message: `3D Model template successfully applied to ${targetRoomIds.length} identical rooms.` 
+      message: `3D Model template successfully applied to ${rooms.length} identical rooms.` 
     }
   } catch (error: any) {
     console.error('apply3DTemplateToRooms error:', error)

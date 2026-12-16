@@ -10,7 +10,6 @@ import { revalidatePath } from 'next/cache'
  */
 export async function getOrCreateChatThread(input: {
   propertyId: string
-  ownerId?: string
 }) {
   try {
     let session = null
@@ -31,7 +30,7 @@ export async function getOrCreateChatThread(input: {
       return { success: false, error: 'Property not found.' }
     }
 
-    const ownerId = input.ownerId || property.ownerId
+    const ownerId = property.ownerId
 
     // Find existing thread
     let thread = await prisma.chatThread.findUnique({

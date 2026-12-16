@@ -1,10 +1,18 @@
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { getCurrentUser, isOwner, isStaff } from "@/lib/permissions";
 import FloorBlueprint from "@/components/admin/FloorBlueprint";
 
 export const dynamic = 'force-dynamic';
 
 export default async function PropertiesPage() {
+  const user = await getCurrentUser();
+  if (!user || (!isOwner(user) && !isStaff(user))) {
+    redirect('/admin/login');
+  }
+
   const dbProperty = await prisma.property.findFirst({
+    where: isStaff(user) ? {} : { ownerId: user.id },
     include: {
       floors: {
         include: {

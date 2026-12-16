@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { canManageProperty } from '@/lib/permissions'
 import { ThreeDService } from '@/lib/3d/service'
 import fs from 'fs'
 import path from 'path'
@@ -65,6 +66,11 @@ export async function POST(req: NextRequest) {
 
     if (!room) {
       return NextResponse.json({ success: false, error: 'Room or property not found. Please register a PG first.' }, { status: 404 })
+    }
+
+    // The room may have been found by ID alone, so check who owns it
+    if (!canManageProperty(session.user, room.floor.property)) {
+      return NextResponse.json({ success: false, error: 'Unauthorized. You do not own this property.' }, { status: 403 })
     }
 
     // 2. Save media files to storage

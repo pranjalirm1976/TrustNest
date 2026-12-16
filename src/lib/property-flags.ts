@@ -1,9 +1,8 @@
-'use server'
-
 import { prisma } from '@/lib/prisma'
 import { calculateTrustScore } from '@/lib/trust-score'
 import { revalidatePath } from 'next/cache'
 
+/** Internal: call only after checking permission. Not a server action. */
 export async function evaluatePropertyFlags(propertyId: string) {
   const now = new Date()
 

@@ -3,6 +3,7 @@
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { canManageProperty, isOwner, isStaff } from '@/lib/permissions'
 import { revalidatePath } from 'next/cache'
 import { getBedIdentifier } from '@/lib/property-utils'
 
@@ -65,7 +66,7 @@ export async function updateBedStatus(bedId: string, newStatus: 'AVAILABLE' | 'O
 export async function addFloor(propertyId: string, level: number, name: string) {
   try {
     const session = await getServerSession(authOptions)
-    if (!session || (session.user.role !== 'OWNER' && session.user.role !== 'PG_OWNER' && session.user.role !== 'SUPER_ADMIN' && session.user.role !== 'INSPECTOR')) {
+    if (!session || !(isOwner(session.user) || isStaff(session.user))) {
       return { success: false, error: 'Unauthorized.' }
     }
 
@@ -77,7 +78,7 @@ export async function addFloor(propertyId: string, level: number, name: string) 
       return { success: false, error: 'Property not found.' }
     }
 
-    if (property.ownerId !== session.user.id && session.user.role !== 'SUPER_ADMIN' && session.user.role !== 'INSPECTOR') {
+    if (!canManageProperty(session.user, property)) {
       return { success: false, error: 'Unauthorized. You do not own this property.' }
     }
 
@@ -103,7 +104,7 @@ export async function addFloor(propertyId: string, level: number, name: string) 
 export async function addRoom(floorId: string, data: { roomNumber: string; capacity: number; pricePerBed?: number; hasWashroom?: boolean; hasAc?: boolean; hasBalcony?: boolean }) {
   try {
     const session = await getServerSession(authOptions)
-    if (!session || (session.user.role !== 'OWNER' && session.user.role !== 'PG_OWNER' && session.user.role !== 'SUPER_ADMIN' && session.user.role !== 'INSPECTOR')) {
+    if (!session || !(isOwner(session.user) || isStaff(session.user))) {
       return { success: false, error: 'Unauthorized.' }
     }
 
@@ -114,7 +115,7 @@ export async function addRoom(floorId: string, data: { roomNumber: string; capac
 
     if (!floor) return { success: false, error: 'Floor not found' }
 
-    if (floor.property.ownerId !== session.user.id && session.user.role !== 'SUPER_ADMIN' && session.user.role !== 'INSPECTOR') {
+    if (!canManageProperty(session.user, floor.property)) {
       return { success: false, error: 'Unauthorized. You do not own this property.' }
     }
 
@@ -155,7 +156,7 @@ export async function addRoom(floorId: string, data: { roomNumber: string; capac
 export async function updateBedInventoryAllocation(bedId: string, isTrustNestInventory: boolean) {
   try {
     const session = await getServerSession(authOptions)
-    if (!session || (session.user.role !== 'OWNER' && session.user.role !== 'PG_OWNER' && session.user.role !== 'SUPER_ADMIN' && session.user.role !== 'INSPECTOR')) {
+    if (!session || !(isOwner(session.user) || isStaff(session.user))) {
       return { success: false, error: 'Unauthorized. Must be a registered property owner.' }
     }
 
@@ -182,7 +183,7 @@ export async function updateBedInventoryAllocation(bedId: string, isTrustNestInv
     }
 
     const property = bed.room.floor.property
-    if (property.ownerId !== session.user.id && session.user.role !== 'SUPER_ADMIN' && session.user.role !== 'INSPECTOR') {
+    if (!canManageProperty(session.user, property)) {
       return { success: false, error: 'Unauthorized. You do not own this property.' }
     }
 
@@ -242,7 +243,7 @@ export async function bulkUpdatePropertyInventoryAllocation(
 ) {
   try {
     const session = await getServerSession(authOptions)
-    if (!session || (session.user.role !== 'OWNER' && session.user.role !== 'PG_OWNER' && session.user.role !== 'SUPER_ADMIN' && session.user.role !== 'INSPECTOR')) {
+    if (!session || !(isOwner(session.user) || isStaff(session.user))) {
       return { success: false, error: 'Unauthorized.' }
     }
 
@@ -266,7 +267,7 @@ export async function bulkUpdatePropertyInventoryAllocation(
     })
 
     if (!property) return { success: false, error: 'Property not found' }
-    if (property.ownerId !== session.user.id && session.user.role !== 'SUPER_ADMIN' && session.user.role !== 'INSPECTOR') {
+    if (!canManageProperty(session.user, property)) {
       return { success: false, error: 'Unauthorized. You do not own this property.' }
     }
 
@@ -276,7 +277,9 @@ export async function bulkUpdatePropertyInventoryAllocation(
     // Validate that none of the beds being removed from TrustNest have active bookings
     for (const alloc of allocations) {
       const currentBed = bedMap.get(alloc.bedId)
-      if (!currentBed) continue
+      if (!currentBed) {
+        return { success: false, error: 'One or more selected beds do not belong to this property.' }
+      }
 
       if (!alloc.isTrustNestInventory && currentBed.isTrustNestInventory) {
         if (currentBed.status === 'OCCUPIED' || currentBed.stays.length > 0) {

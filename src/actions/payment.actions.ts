@@ -3,6 +3,7 @@
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { getCurrentUser, isStaff } from '@/lib/permissions'
 import { revalidatePath } from 'next/cache'
 import { getPaymentService } from '@/services/payment'
 
@@ -14,6 +15,15 @@ export async function processRentPayment(paymentId: string) {
 
   if (!session || session.user.role !== 'TENANT') {
     throw new Error('Unauthorized. Resident authorization required.')
+  }
+
+  // Residents can only pay their own rent
+  const rentPayment = await prisma.rentPayment.findUnique({
+    where: { id: paymentId },
+    select: { stay: { select: { tenantId: true } } }
+  })
+  if (!rentPayment || rentPayment.stay.tenantId !== session.user.id) {
+    throw new Error('Payment record not found.')
   }
 
   // Generate random 12-char mock Transaction ID
@@ -177,10 +187,10 @@ export async function processBookingPaymentDemo(input: {
   failureReason?: string
 }) {
   try {
-    let session = null
-    try {
-      session = await getServerSession(authOptions)
-    } catch (_) {}
+    const user = await getCurrentUser()
+    if (!user) {
+      return { success: false, error: 'Authentication required. Please sign in.' }
+    }
 
     const booking = await prisma.booking.findUnique({
       where: { id: input.bookingId },
@@ -189,7 +199,7 @@ export async function processBookingPaymentDemo(input: {
       }
     })
 
-    if (!booking) {
+    if (!booking || (booking.userId !== user.id && !isStaff(user))) {
       return { success: false, error: 'Booking not found.' }
     }
 
