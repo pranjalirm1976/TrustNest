@@ -138,15 +138,16 @@ TrustNest/
    ```bash
    cp .env.example .env
    ```
-   *Default `.env` configuration for local development:*
+   *Minimum `.env` for local development. The app has no built-in fallback for these values:*
    ```env
-   DATABASE_URL="file:./dev.db"
-   NEXTAUTH_SECRET="super-secret-key-at-least-32-chars-long"
+   DATABASE_URL="<your development Postgres URL>"
+   DIRECT_URL="<direct URL of the same database>"
+   NEXTAUTH_SECRET="<output of: openssl rand -base64 32>"
    NEXTAUTH_URL="http://localhost:3000"
    NODE_ENV="development"
    ```
 
-4. **Initialize Database & Seed Sample Data**:
+4. **Initialize Database & Seed Sample Data** (the seed deletes all existing data, so only run it on a development database):
    ```bash
    npx prisma db push
    npm run db:seed
