@@ -29,7 +29,7 @@ Finding a PG usually means trusting photos and a phone call. TrustNest gives eac
 
 ## How the TrustScore works
 
-The score runs from 0 to 5 and is calculated in ([`src/lib/trust-score.ts`](src/lib/trust-score.ts)):
+The score runs from 0 to 5 and is calculated in [`src/lib/trust-score.ts`](src/lib/trust-score.ts):
 
 | Input | Effect |
 |---|---|
