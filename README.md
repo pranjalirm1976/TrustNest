@@ -1,131 +1,80 @@
-# 🏡 TrustNest — PG Discovery & Accommodation Management Platform
+# TrustNest
 
-> **TrustNest** is a full-stack, enterprise-grade Paying Guest (PG) discovery and accommodation management platform engineered for radical transparency, trust scoring, and streamlined operations for both residents and property owners.
+**A PG (paying guest) discovery and management platform that helps students judge a PG before they move in.**
 
----
+[Live site](https://trust-nest-one.vercel.app) · Built by [Pranjali More](https://github.com/pranjalirm1976)
 
-## ✨ Key Features & Architecture
+Finding a PG usually means trusting photos and a phone call. TrustNest gives each property a TrustScore built from verified resident reviews, daily food ratings and how fast complaints are resolved, and gives owners one place to run rooms, beds, rent and complaints.
 
-### 🛡️ 1. Algorithmic TrustScore™ Engine
-* **Multivariate Scoring**: Calculates a dynamic score (0.0 to 5.0) combining:
-  * **Verified Resident Reviews** (60% weight).
-  * **Daily Food Quality Ratings** (20% weight).
-  * **24-Hour SLA Violations** (-0.15 points per breached ticket).
-  * **Active Safety & Audit Flags** (-0.25 points per active warning).
-  * **Payment Timeliness Metrics**.
-* **Audit Trail**: Every recalculation is logged in the `TrustScoreLog` model with a full JSON snapshot of contributing sub-metrics.
+## Features
 
-### ⏱️ 2. 24-Hour SLA Complaint Resolution System
-* **Real-time SLA Countdown**: Every submitted complaint automatically receives an immutable 24-hour deadline.
-* **Tiered Severity & Visual Status**: Dynamically transitions between `SAFE`, `DUE_SOON`, `OVERDUE`, and `RESOLVED` states with color-coded badges and countdown timers.
-* **Interactive Communication Thread**: Real-time messaging between residents and owners with optimistic UI updates.
-* **Automated Penalty Enforcement**: Breached tickets trigger immediate property score deductions and warning flags.
+**For people looking for a PG**
+- Search PGs by location and see each property's TrustScore, rooms, beds and amenities
+- See the last 7 days of meals a PG actually served, with resident ratings
+- Sign in with email and password or Google, and book a bed
 
-### 📐 3. Interactive Room & Bed Management
-* **Architectural Floor Plans**: Visual floor-by-floor blueprint breakdown.
-* **Bed-Level State Machine**: Instant status toggling (`AVAILABLE`, `OCCUPIED`, `MAINTENANCE`) synchronized with public discovery listings.
-* **Room Capacity & Amenities**: Detailed breakdown of washrooms, balconies, AC, and high-speed Wi-Fi per unit.
+**For residents**
+- Raise a complaint that gets a 24-hour deadline, shown as Safe, Due soon, Overdue or Resolved, and chat with the owner on it
+- Rate daily meals, pay rent and see payment history
+- Notifications for payments, complaint replies and announcements
 
-### 🍱 4. Food & Daily Menu Transparency
-* **Daily Menu Publisher**: Owners can upload meal schedules (Breakfast, Lunch, Dinner) with food photos and dietary tagging (`Veg` / `Non-Veg`).
-* **Resident Micro-Feedback**: Verified tenants rate daily meals with 1–5 stars and leave reviews.
-* **Public Transparency Hub**: Prospective tenants can inspect the last 7 days of actual meals before booking.
+**For owners**
+- Manage floors, rooms and beds, each bed Available, Occupied or Under maintenance
+- Publish daily menus with photos
+- Track expected against collected rent, record cash or bank payments, export payment history as CSV
+- Analytics: revenue and collection trends, occupancy and complaint resolution times
 
-### 💳 5. Financials & Rent Management
-* **Revenue Analytics**: Real-time tracking of Expected vs. Collected rent and overall Collection Rate.
-* **Floor-wise Breakdown**: Visual matrix of bed-by-bed payment statuses.
-* **Manual & Digital Payments**: Record offline cash/bank transfers or online payments with auto-generated transaction IDs.
-* **Exportable Audit Logs**: One-click `.csv` export of complete payment history.
+**For the platform**
+- Super Admin and inspector roles, property flags, and an audit log of every TrustScore recalculation
 
-### 🔔 6. Live Notification Center
-* **Instant Alerts**: Automated notifications for rent payments, complaint tickets, owner replies, and system announcements.
-* **Contextual Categories**: Category-specific badges (Payment, Complaint, Food, System).
-* **Cross-Portal Support**: Available in both Admin/Owner and Resident portal headers with auto-polling.
+## How the TrustScore works
 
-### 📊 7. Analytics & Reports
-* **Interactive Recharts Visualizers**:
-  * Monthly Revenue & Collection Trends (bar chart comparison).
-  * Bed Occupancy Trajectory (area gradient chart).
-  * SLA Category Distribution and average resolution turnaround times.
+The score runs from 0 to 5 and is calculated in ([`src/lib/trust-score.ts`](src/lib/trust-score.ts)):
 
----
+| Input | Effect |
+|---|---|
+| Average verified resident review | 60% weight |
+| Average daily food rating | 20% weight |
+| Each complaint not resolved within 24 hours | −0.15 |
+| Each active safety or audit flag | −0.25 |
 
-## 🛠️ Tech Stack
+Every recalculation is stored in `TrustScoreLog` with the inputs that produced it.
 
-* **Framework**: [Next.js 16 (App Router)](https://nextjs.org/)
-* **Language**: [TypeScript](https://www.typescriptlang.org/)
-* **Styling**: [Tailwind CSS](https://tailwindcss.com/) (Custom design system: Slate-50 background, `#4F46E5` Deep Indigo accent, `tabular-nums` typography)
-* **Database & ORM**: [Prisma ORM](https://www.prisma.io/) with SQLite (local dev) / PostgreSQL (production)
-* **Authentication**: [NextAuth.js](https://next-auth.js.org/) (Credentials provider with RBAC for `OWNER`, `TENANT`, and `INSPECTOR` roles)
-* **Charts**: [Recharts](https://recharts.org/)
-* **Icons**: [Lucide React](https://lucide.dev/)
+## Tech stack
 
----
+| Area | Tools |
+|---|---|
+| App | Next.js 16 (App Router, Server Actions), React, TypeScript |
+| Styling and charts | Tailwind CSS, Recharts, Lucide icons |
+| Data | PostgreSQL with Prisma ORM (hosted on Supabase) |
+| Auth | NextAuth with credentials and Google sign-in, bcrypt password hashing, role checks in middleware and in every server action |
+| Deployment | Vercel; Dockerfile and docker-compose for running elsewhere |
+| Tests | Security and logic tests in [`tests/`](tests/) (login, permissions, data exposure, booking, OTP, inventory allocation), run with `npx tsx` |
 
-## 📁 Project Structure
+## Project structure
 
 ```text
-TrustNest/
-├── prisma/
-│   ├── schema.prisma          # Database schema (User, Property, Floor, Room, Bed, Stays, Payments, Complaints, etc.)
-│   └── seed.ts                # Realistic seed script with properties, rooms, beds, tenants, menus, complaints, payments
-├── public/
-│   └── uploads/               # Local file upload destination for property & meal images
-├── src/
-│   ├── actions/               # Next.js Server Actions
-│   │   ├── bed.actions.ts         # Bed status management
-│   │   ├── complaint.actions.ts   # 24-hour SLA ticket lifecycle & chat replies
-│   │   ├── financials.ts          # Payment updates & TrustScore recalculations
-│   │   ├── food.actions.ts        # Daily menu publishing & image uploads
-│   │   ├── notifications.ts       # Notification CRUD and read state
-│   │   ├── payment.actions.ts     # Rent payment processing & manual entry
-│   │   ├── review.actions.ts      # Resident reviews & owner responses
-│   │   ├── room.actions.ts        # Room & bed mutations
-│   │   ├── settings.actions.ts    # Owner & property profile settings
-│   │   └── trust.actions.ts       # Property flag audits & score revalidation
-│   ├── app/                   # Next.js App Router
-│   │   ├── (public)/          # Landing, /search, /food, /pg/[id]
-│   │   ├── admin/             # Owner / Admin portal (Dashboard, Rooms, Complaints, Payments, Analytics, Settings)
-│   │   ├── owner/             # Dedicated Owner routes (/financials, /analytics, /settings)
-│   │   ├── tenant/            # Resident portal (Dashboard, Room details, Food rating, Complaints, Payments)
-│   │   ├── api/auth/          # NextAuth authentication endpoints
-│   │   ├── layout.tsx         # Root layout with session provider
-│   │   └── error.tsx          # Global fallback error boundary
-│   ├── components/            # Modular React Client & Server Components
-│   │   ├── admin/             # Dashboard, Financials, Complaints, Rooms, Analytics, Settings clients
-│   │   ├── notifications/     # NotificationBell popover component
-│   │   ├── payments/          # PayRent modal & status badges
-│   │   ├── property/          # Property detail view, image gallery, room selector
-│   │   ├── public/            # Navbar, hero section, featured cards, search filters
-│   │   └── tenant/            # Resident navigation sidebar and dashboard widgets
-│   ├── lib/                   # Shared utility modules
-│   │   ├── auth.ts            # NextAuth options and role-based credential verification
-│   │   ├── prisma.ts          # Optimized Prisma client instance (production-ready)
-│   │   ├── sla-utils.ts       # Strict 24-hour SLA calculator
-│   │   ├── trust-score.ts     # Algorithmic TrustScore calculation engine
-│   │   ├── upload.ts          # Local & cloud image upload handlers
-│   │   └── utils.ts           # Tailwind CSS class merger (clsx + twMerge)
-│   └── middleware.ts          # Edge middleware enforcing authentication and RBAC
-├── .env.example               # Environment variable specification template
-├── package.json               # Dependencies and scripts
-├── tailwind.config.ts         # Design tokens & color palette configuration
-└── tsconfig.json              # TypeScript compiler configuration
+prisma/            Database schema and seed scripts
+src/actions/       Server actions: bookings, complaints, payments, food, rooms, reviews, notifications
+src/app/           Pages: public search and PG pages, /tenant, /admin, /owner, /super-admin
+src/components/    UI for each portal
+src/lib/           Auth, permissions, TrustScore, 24-hour complaint deadlines, uploads
+tests/             Security and logic tests
 ```
 
----
-
-## 🚀 Getting Started
+## Run it locally
 
 ### 1. Prerequisites
-- **Node.js**: `v18.18.0` or higher
+- **Node.js** 20 or newer
+- A PostgreSQL database (local, Docker or Supabase)
 - **npm** or **yarn** / **pnpm**
 
 ### 2. Installation & Setup
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/your-username/trustnest.git
-   cd trustnest
+   git clone https://github.com/pranjalirm1976/TrustNest.git
+   cd TrustNest
    ```
 
 2. **Install dependencies**:
@@ -162,7 +111,7 @@ TrustNest/
 
 ---
 
-## 🔑 Demo Login
+## Demo login
 
 Two demo accounts can be opened with the one-click buttons on the login pages. No password is needed:
 
@@ -186,27 +135,16 @@ npx tsx tests/login-security.test.ts
 
 ---
 
-## 🧪 Build & Type-Checking
-
-To perform a clean production build and check for type safety:
+## Build and type-check
 
 ```bash
-# Type check without emitting files
 npx tsc --noEmit
-
-# Production build
 npm run build
 ```
 
----
+## Security
 
-## 🔒 Security & Role-Based Access Control
-
-* **Edge Middleware**: Evaluates incoming requests at the edge; unauthenticated users trying to access protected dashboards are redirected to the corresponding login pages.
-* **Server Action Authorization**: Every mutation re-validates the session token using `getServerSession(authOptions)` and validates that the requesting user owns the targeted resource before executing any database mutation.
-* **Password Hashing**: Passwords are securely hashed with `bcryptjs` using a salt work factor of 12.
-
----
-
-## 📄 License
-This project is licensed under the MIT License.
+- Middleware redirects anyone not signed in away from the resident, owner and admin portals.
+- Every server action checks the session again and checks that the user owns the record before changing it.
+- Server actions return only the fields a page needs; a test fails if a query loads a full user record.
+- Passwords are hashed with bcrypt.
